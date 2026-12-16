@@ -2,6 +2,12 @@ name: Test
 on:
   push:
   pull_request:
+  # branches:
+  #   - main
+  #   - 'feature/*
+  # paths-ignore:
+  #   - '.github/workflows/*'
+  #   - README.md
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,11 +23,16 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: cache dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
       - name: Install dependencies
         run: npm ci
       - name: Run tests
         run: npm test
-  deploy:
+  build:
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -32,9 +43,44 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: cache dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
       - name: Install dependencies
         run: npm ci
       - name: Build Project
         run: npm run build
+      - name: Upload DIST artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-files
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      # - name: Check out repository
+      #   uses: actions/checkout@v7
+      # - name: Set up Node.js
+      #   uses: actions/setup-node@v7
+      #   with:
+      #     node-version: 22
+      #     cache: npm
+      # - name: cache dependencies
+      #   uses: actions/cache@v6
+      #   with:
+      #     path: ~/.npm
+      #     key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+      # - name: Install dependencies
+      #   run: npm ci
+      # - name: Build Project
+      #   run: npm run build
+      - name: Download DIST artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist-files
+          path: dist
       - name: deploy
         run: echo "Deploy success"
